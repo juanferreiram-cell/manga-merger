@@ -4,7 +4,7 @@ Serves the site on http://127.0.0.1 (local only), drives a real browser with Pla
 checks the produced CBZ files with Python's zipfile. Requires: pip install playwright pillow,
 fixtures from tests/make_fixtures.py (use --large for the performance test).
 
-Usage: python tests/run_tests.py [--browser chrome|msedge|chromium|firefox] [--large] [--headed]
+Usage: python tests/run_tests.py [--browser chrome|msedge|chromium|firefox] [--large] [--headed] [--url https://…]
 """
 import functools
 import hashlib
@@ -97,12 +97,14 @@ def new_page(browser, base):
     return page
 
 
-def run(browser_name, large, headed):
+def run(browser_name, large, headed, url=None):
     os.makedirs(OUTDIR, exist_ok=True)
     for f in os.listdir(OUTDIR):
         os.remove(os.path.join(OUTDIR, f))
     expected = json.load(open(os.path.join(FIX, "expected.json"), encoding="utf-8"))
     srv, base = serve()
+    if url:
+        base = url.rstrip("/")
     with sync_playwright() as p:
         if browser_name == "firefox":
             browser = p.firefox.launch(headless=not headed)
@@ -378,4 +380,5 @@ def tamper(path):
 if __name__ == "__main__":
     args = sys.argv[1:]
     br = args[args.index("--browser") + 1] if "--browser" in args else "chrome"
-    sys.exit(run(br, "--large" in args, "--headed" in args))
+    url = args[args.index("--url") + 1] if "--url" in args else None
+    sys.exit(run(br, "--large" in args, "--headed" in args, url))

@@ -12,6 +12,7 @@ Equipo: Windows 11, navegadores reales controlados con Playwright 1.59, web serv
 | Google Chrome 158 (escritorio) | 73/73 comprobaciones OK (incluida la serie grande) |
 | Microsoft Edge 158 (escritorio) | 71/71 OK |
 | Firefox 148 (compilación de Playwright) | 67/67 OK (sin la parte «guardar directamente», que Firefox no ofrece) |
+| Chrome 158 contra el sitio publicado (`https://juanferreiram-cell.github.io/manga-merger/`) | 71/71 OK, incluido el lector CBR/RAR servido desde GitHub Pages |
 
 Comprobaciones (los CBZ resultantes se verifican con `zipfile` de Python, comparando SHA-256 de cada imagen):
 
