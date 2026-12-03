@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Manga Merger · pruebas unitarias</title>
+  <script type="module">
+    import * as crcmod from '../js/crc32.js';
+    window.__crcmod = crcmod;
+    await import('./unit.js');
+  </script>
+</head>
+<body>
+  <h1>Pruebas unitarias</h1>
+  <pre id="out">Ejecutando…</pre>
+</body>
+</html>

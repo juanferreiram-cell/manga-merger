@@ -1,0 +1,16 @@
+# Never commit manga, covers, generated files or local tooling
+tests/fixtures/
+tests/out/
+*.cbz
+*.cbr
+*.rar
+*.zip
+*.png
+*.jpg
+*.jpeg
+*.webp
+.claude/
+PROMPT_EN.md
+COMO_EMPEZAR.txt
+__pycache__/
+.env*

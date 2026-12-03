@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manga Merger</title>
+  <meta name="description" content="Une todos los capítulos de un manga en un solo archivo CBZ, directamente en tu navegador.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d6336c'/%3E%3Cpath d='M8 9h7v14H8zM17 9h7v14h-7z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Manga Merger</h1>
+      <p class="tag">Une todos los capítulos de un manga en <b>un solo archivo CBZ</b> para KOReader.
+        Todo se procesa en tu dispositivo: <b>nada se sube a internet</b>.</p>
+      <nav class="tabs" role="tablist">
+        <button role="tab" id="tab-create" aria-selected="true" aria-controls="panel-create">Crear manga</button>
+        <button role="tab" id="tab-join" aria-selected="false" aria-controls="panel-join">Unir partes</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript><p class="msg error">Esta página necesita JavaScript activado.</p></noscript>
+    <p id="compat" class="msg warn" hidden></p>
+
+    <!-- ===================================================== CREAR -->
+    <section id="panel-create" role="tabpanel" aria-labelledby="tab-create">
+      <div class="card">
+        <h2><span class="step">1</span> Elige los capítulos</h2>
+        <div class="row buttons">
+          <button class="primary" id="btn-folder" type="button">📁 Seleccionar carpeta</button>
+          <button id="btn-files" type="button">Seleccionar archivos</button>
+          <button id="btn-zip" type="button">Importar ZIP de la carpeta</button>
+        </div>
+        <input type="file" id="in-folder" webkitdirectory multiple hidden>
+        <input type="file" id="in-files" multiple accept=".cbz,.zip,.cbr,.rar,image/*" hidden>
+        <input type="file" id="in-zip" accept=".zip,application/zip" hidden>
+        <p class="hint">Elige la carpeta del manga (por ejemplo <code>Mihon/downloads/&lt;fuente&gt;/Fairy Tail</code>).
+          Se detectan archivos CBZ, ZIP, CBR, RAR y carpetas con imágenes, también en subcarpetas.</p>
+        <p class="hint" id="folder-note" hidden></p>
+        <details class="help">
+          <summary>¿Dónde están mis capítulos de Mihon? ¿Y en Android?</summary>
+          <ul>
+            <li>Mihon guarda las descargas en la carpeta que elegiste como ubicación de almacenamiento
+              (normalmente <code>Mihon/downloads/&lt;fuente&gt;/&lt;manga&gt;/</code>). Esta página no puede entrar sola
+              en esa carpeta: tienes que elegirla tú.</li>
+            <li><b>PC:</b> copia la carpeta del manga al ordenador (por cable o como prefieras) y usa <b>Seleccionar carpeta</b>.</li>
+            <li><b>Android:</b> si tu navegador permite elegir una carpeta, úsala. Si no, tienes dos opciones:
+              comprime la carpeta del manga en un ZIP con tu gestor de archivos y usa <b>Importar ZIP de la carpeta</b>,
+              o entra en la carpeta y marca todos los CBZ con <b>Seleccionar archivos</b>.</li>
+            <li>Los archivos no se modifican ni se borran: solo se leen.</li>
+          </ul>
+        </details>
+        <div id="scan" class="progress" hidden>
+          <div class="bar"><span></span></div>
+          <p class="ptext"></p>
+          <button type="button" class="cancel">Cancelar</button>
+        </div>
+        <div id="scan-msg"></div>
+      </div>
+
+      <div class="card" id="chapters-card" hidden>
+        <h2><span class="step">2</span> Revisa el orden</h2>
+        <p id="summary" class="summary"></p>
+        <div id="notes"></div>
+        <div class="row controls">
+          <label>Orden
+            <select id="sort">
+              <option value="auto">Automático (número de capítulo)</option>
+              <option value="name">Por nombre (natural)</option>
+            </select>
+          </label>
+          <label id="filter-wrap" hidden>Carpeta
+            <select id="filter"></select>
+          </label>
+          <button type="button" id="btn-all">Incluir todos</button>
+          <button type="button" id="btn-none">Quitar todos</button>
+        </div>
+        <ol id="list" class="chapters"></ol>
+      </div>
+
+      <div class="card" id="meta-card" hidden>
+        <h2><span class="step">3</span> Título y portada</h2>
+        <label class="block">Nombre del manga
+          <input type="text" id="title" maxlength="150" autocomplete="off" placeholder="Fairy Tail">
+        </label>
+        <p class="hint">Archivo resultante: <code id="out-name">Manga.cbz</code></p>
+        <div class="cover">
+          <div class="cover-box" id="cover-box"><span>Sin portada:<br>se usará la primera página</span></div>
+          <div>
+            <p><b>Portada</b> (opcional, JPG, PNG o WebP)</p>
+            <div class="row buttons">
+              <button type="button" id="btn-cover">Elegir portada</button>
+              <button type="button" id="btn-cover-remove" hidden>Quitar</button>
+            </div>
+            <input type="file" id="in-cover" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+            <p class="hint" id="cover-info">Se añade una sola vez como primera imagen, sin modificarla.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="gen-card" hidden>
+        <h2><span class="step">4</span> Generar</h2>
+        <p id="estimate" class="summary"></p>
+        <div id="advice"></div>
+        <label class="check" id="direct-wrap" hidden>
+          <input type="checkbox" id="direct" checked> Guardar directamente en el disco (recomendado en PC: usa menos memoria)
+        </label>
+        <div class="row buttons">
+          <button class="primary big" id="btn-make" type="button">Generar un CBZ</button>
+        </div>
+        <details class="parts" id="parts-box">
+          <summary><b>Generar por partes</b> (para mangas muy grandes o móviles con poca memoria)</summary>
+          <p class="hint">Crea varios CBZ válidos y legibles por separado, con capítulos completos, numerados
+            «Parte 001», «Parte 002»… La portada va solo en la parte 1. Después puedes unirlos en
+            <b>Unir partes</b> (en este u otro dispositivo, por ejemplo un PC).</p>
+          <label>Tamaño máximo de cada parte
+            <select id="part-size">
+              <option value="262144000">250 MB</option>
+              <option value="524288000">500 MB</option>
+              <option value="1073741824" selected>1 GB</option>
+              <option value="2147483648">2 GB</option>
+            </select>
+          </label>
+          <p class="hint warn-text">Genera todas las partes en esta misma sesión y sin cambiar la lista: si recargas
+            la página o cambias algo, las partes nuevas no se podrán unir con las anteriores.</p>
+          <div class="row buttons"><button type="button" id="btn-parts-all">Generar todas las partes</button></div>
+          <ol id="parts-list" class="parts-list"></ol>
+        </details>
+        <div id="make" class="progress" hidden>
+          <div class="bar"><span></span></div>
+          <p class="ptext"></p>
+          <button type="button" class="cancel">Cancelar</button>
+        </div>
+        <div id="make-msg"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== UNIR -->
+    <section id="panel-join" role="tabpanel" aria-labelledby="tab-join" hidden>
+      <div class="card">
+        <h2><span class="step">1</span> Elige las partes</h2>
+        <p class="hint">Selecciona <b>todas</b> las partes CBZ creadas por Manga Merger para un manga
+          (o la carpeta que las contiene). Se comprueba que no falte ni sobre ninguna.</p>
+        <div class="row buttons">
+          <button class="primary" id="btn-jfiles" type="button">Seleccionar partes</button>
+          <button id="btn-jfolder" type="button">Seleccionar carpeta de partes</button>
+        </div>
+        <input type="file" id="in-jfiles" multiple accept=".cbz,.zip" hidden>
+        <input type="file" id="in-jfolder" webkitdirectory multiple hidden>
+        <div id="join-msg"></div>
+      </div>
+      <div class="card" id="join-card" hidden>
+        <h2><span class="step">2</span> Unir</h2>
+        <p id="join-summary" class="summary"></p>
+        <p class="hint">Unir las partes crea un archivo tan grande como el manga completo. Si este dispositivo
+          no tiene memoria o espacio suficiente, puede fallar: en ese caso abre esta misma página en un PC,
+          o conserva las partes, que se leen bien por separado en KOReader.</p>
+        <label class="check" id="jdirect-wrap" hidden>
+          <input type="checkbox" id="jdirect" checked> Guardar directamente en el disco (recomendado en PC)
+        </label>
+        <div class="row buttons"><button class="primary big" id="btn-join" type="button">Unir en un CBZ</button></div>
+        <div id="join" class="progress" hidden>
+          <div class="bar"><span></span></div>
+          <p class="ptext"></p>
+          <button type="button" class="cancel">Cancelar</button>
+        </div>
+        <div id="join-out"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Manga Merger funciona sin servidor: tus archivos nunca salen de este dispositivo.
+      CBR/RAR mediante <a href="https://github.com/nika-begiashvili/libarchivejs" rel="noopener noreferrer">libarchive.js</a> (incluido en la página).
+</p>
+  </footer>
+</body>
+</html>
